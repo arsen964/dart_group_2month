@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
 
-
 void main() => runApp(
   MaterialApp(debugShowCheckedModeBanner: false, home: EventCalendarPage()),
 );
@@ -31,16 +30,18 @@ class _EventCalendarPageState extends State<EventCalendarPage> {
     return _events[_normalizeDate(day)] ?? [];
   }
 
-  void _showAddEventsDialog() {
-    final controller = TextEditingController();
+  void _showEditEventDialog([int? index]) {
+    final controller = TextEditingController(
+      text: index == null ? '' : _getEventsForDay(_selectedDay!)[index],
+    );
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Новое событие'),
+        title: Text('Редактировать событие'),
         content: TextField(
           controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(hintText: 'Введите название'),
+          decoration: InputDecoration(hintText: 'Введите новое название'),
         ),
         actions: [
           TextButton(
@@ -49,20 +50,22 @@ class _EventCalendarPageState extends State<EventCalendarPage> {
           ),
           ElevatedButton(
             onPressed: () {
-              if (controller.text.trim().isEmpty || _selectedDay == null) {
-                return;
-              }
+              if (controller.text.trim().isEmpty) return;
+
               setState(() {
                 final key = _normalizeDate(_selectedDay!);
-
-                _events[key] = [
-                  ...(_events[key] ?? []),
-                  controller.text.trim(),
-                ];
+                if (index == null) {
+                  _events
+                      .putIfAbsent(key, () => [])
+                      .add(controller.text.trim());
+                } else {
+                  _events[key]![index] = controller.text.trim();
+                }
               });
+
               Navigator.pop(context);
             },
-            child: Text('Добавить'),
+            child: Text('Сохранить'),
           ),
         ],
       ),
@@ -82,7 +85,7 @@ class _EventCalendarPageState extends State<EventCalendarPage> {
         backgroundColor: Colors.blueAccent,
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: _showAddEventsDialog,
+        onPressed: () => _showEditEventDialog(),
         backgroundColor: Colors.blueAccent,
         child: Icon(Icons.add),
       ),
@@ -144,6 +147,26 @@ class _EventCalendarPageState extends State<EventCalendarPage> {
                       return ListTile(
                         leading: Icon(Icons.event_note, color: Colors.green),
                         title: Text(selectedEvents[index]),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: Icon(Icons.edit, color: Colors.blue),
+                              onPressed: () {
+                                _showEditEventDialog(index);
+                              },
+                            ),
+                            IconButton(
+                              icon: Icon(Icons.delete, color: Colors.red),
+                              onPressed: () {
+                                setState(() {
+                                  final key = _normalizeDate(_selectedDay!);
+                                  _events[key]!.removeAt(index);
+                                });
+                              },
+                            ),
+                          ],
+                        ),
                       );
                     },
                   ),
